@@ -16,7 +16,7 @@ export default function Home1() {
   const [showAI, setShowAI] = useState(false); 
 
   const handleSaveSchema = async () => {
-  if (!tableName.trim()) return alert("Enter a table name!");
+  
   if (!code.trim()) return alert("Enter some schema code!");
 
   const token = localStorage.getItem("token");
@@ -38,7 +38,7 @@ try {
   const data = await res.json();
 
   if (data.success) {
-    alert(` Schema "${data.schema.tableName}" saved successfully!`);
+    alert(` Schema  saved successfully!`);
   } else if (res.status === 401 || res.status === 403) {
     alert("Session expired. Please log in again.");
     localStorage.removeItem("token");
