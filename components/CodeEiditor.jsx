@@ -42,6 +42,7 @@ export default function CodeEditor({ code, setCode }) {
           theme="vs-dark"
           defaultLanguage="sql"
           value={code}
+        
           onChange={handleChange}
           options={{
             fontSize: 14,

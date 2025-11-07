@@ -6,7 +6,7 @@ import socket from "../../utils/socket";
 import { Button } from "@/components/ui/button";
 import AiGeminiRes from "../../components/AiGeminiRes";
 
-const DiagramView = dynamic(() => import("@/components/DiagramView"), {
+const DiagramView  = dynamic(() => import("@/components/DiagramView"), {
   ssr: false,
 });
 
@@ -108,7 +108,7 @@ try {
 
         {showAI && (
           <div className="flex-1 overflow-y-auto p-3">
-            <AiGeminiRes />
+            <AiGeminiRes setCode={setCode} />
           </div>
         )}
       </div>
