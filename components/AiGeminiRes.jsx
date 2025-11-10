@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useState ,useEffect} from "react";
 import { askAI, askGemini } from "../utils/api";
 import { MessageSquare, X, Send } from "lucide-react";
 import socket from "../utils/socket";
 
-export default function AiGeminiRes() {
+export default function AiGeminiRes({setCode}) {
   const [query, setQuery] = useState("");
   const [response, setResponse] = useState("");
   const [loading, setLoading] = useState(false);
@@ -12,19 +12,48 @@ export default function AiGeminiRes() {
 
   
   const handleAsk = async (type) => {
-    if (!query.trim()) return alert("Please enter a prompt");
-    setLoading(true);
-    setResponse("Thinking...");
+  if (!query.trim()) return alert("Please enter a prompt");
 
-    try {
-      const reply = type === "ai" ? await askAI(query) : await askGemini(query);
-      setResponse(String(reply || "No response received."));
-    } catch (err) {
-      setResponse("Error: " + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  setLoading(true);
+  setResponse("Thinking...");
+
+  try {
+    
+    const formatInstruction = `
+You are a schema generator.
+Always respond ONLY with code in this exact format (no markdown, no explanations):
+
+create table <tablename> {
+  field1:Type,
+  field2:Type,
+  nestedObject:{subField1:Type, subField2:Type},
+  ...
+}
+
+If the query includes multiple entities, output multiple "create table" definitions,
+each separated by a newline.
+
+Supported types: String, Int, Float, Boolean, Date, Object, Array.
+
+Examples:
+create table user {id:Int, name:String, email:String, address:{street:String, city:String, pincode:Int}}
+create table product {id:Int, name:String, price:Float, category:{name:String, description:String}}
+
+Return ONLY code — no markdown, no comments, no explanations.
+`;
+
+
+const fullPrompt = `${query}\n\n${formatInstruction}`;
+const reply = type === "ai" ? await askAI(fullPrompt) : await askGemini(fullPrompt);
+setResponse(String(reply || "No response received."));
+
+  } catch (err) {
+    setResponse("Error: " + err.message);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   
   const extractExecutableCode = (text) => {
@@ -42,7 +71,6 @@ export default function AiGeminiRes() {
     const schemaMatch = text.match(/new\s+mongoose\.Schema\s*\([\s\S]*?\)/i);
     if (schemaMatch) return schemaMatch[0].trim();
 
-    // 4️⃣ Otherwise, just return code-looking lines
     const likelyCode = text
       .split("\n")
       .filter((line) =>
@@ -52,24 +80,34 @@ export default function AiGeminiRes() {
     return likelyCode.trim();
   };
 
-  const sendToEditor = () => {
-  if (!response) return alert("No AI code to send!");
-
-  
-  const codeBlocks = response.match(/```[\s\S]*?```/g);
-  
-  if (codeBlocks && codeBlocks.length > 0) {
-    
-    const extractedCode = codeBlocks
-      .map(block => block.replace(/```[a-zA-Z]*\n?|\n?```/g, "").trim())
-      .join("\n\n");
-
-    setCode(extractedCode);
-    socket.emit("schema-update", { code: extractedCode });
-  } else {
-    alert("No valid code block found in AI response!");
+const sendToEditor = () => {
+  if (!response || response.trim() === "") {
+    alert("No AI response to send!");
+    return;
   }
+
+
+  const regex = /create\s+table\s+\w+\s*\{(?:[^{}]|\{[^{}]*\})*\}/gi;
+  const matches = [...response.matchAll(regex)];
+
+  if (matches.length === 0) {
+    alert("No valid 'create table' format found in AI response!");
+    return;
+  }
+
+  
+  const extractedCode = matches.map(m => m[0].trim()).join("\n\n");
+
+  setCode(extractedCode);
+  socket.emit("schema-update", { code: extractedCode });
 };
+
+
+
+
+
+
+
 
 
   return (
@@ -111,7 +149,7 @@ export default function AiGeminiRes() {
               disabled={loading}
               className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition disabled:opacity-60"
             >
-              {loading ? "Thinking..." : "Ask AI"}
+              {loading ? "Thinking..." : "Open Ai"}
             </button>
             <button
               onClick={() => handleAsk("gemini")}
@@ -128,20 +166,63 @@ export default function AiGeminiRes() {
             className="flex items-center justify-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md mt-2 transition"
           >
             <Send size={16} />
-            Send Clean Code to Editor
+            Send  to Editor
           </button>
         </div>
 
         
-        {response && (
-          <div className="flex-1 overflow-y-auto bg-gray-950 text-gray-200 p-4 border-t border-gray-800">
-            <strong>AI Response:</strong>
-            <pre className="mt-2 text-sm whitespace-pre-wrap font-mono">
-              {response}
-            </pre>
-          </div>
-        )}
+      {response && (
+  <div className="flex-1 bg-gray-950 text-gray-200 p-4 border-t border-gray-800 overflow-hidden">
+    <strong>AI Response:</strong>
+    <div className="mt-2 max-h-[300px] overflow-y-auto pr-2">
+      <pre className="text-sm whitespace-pre-wrap font-mono">
+        {response}
+      </pre>
+    </div>
+  </div>
+)}
+
+
       </div>
     </>
   );
 }
+
+                                                                                                                                         
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

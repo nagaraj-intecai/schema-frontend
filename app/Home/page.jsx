@@ -6,51 +6,49 @@ import socket from "../../utils/socket";
 import { Button } from "@/components/ui/button";
 import AiGeminiRes from "../../components/AiGeminiRes";
 
-const DiagramView  = dynamic(() => import("@/components/DiagramView"), {
+const DiagramView = dynamic(() => import("@/components/DiagramView"), {
   ssr: false,
 });
 
 export default function Home1() {
   const [code, setCode] = useState("");
   const [tableName, setTableName] = useState("");
-  const [showAI, setShowAI] = useState(false); 
+  const [showAI, setShowAI] = useState(false);
 
   const handleSaveSchema = async () => {
-  
-  if (!code.trim()) return alert("Enter some schema code!");
+    if (!code.trim()) return alert("Enter some schema code!");
 
-  const token = localStorage.getItem("token");
-if (!token) {
-  alert("You must login first!");
-  return window.location.href = "/login";
-}
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("You must login first!");
+      return (window.location.href = "/login");
+    }
 
-try {
-  const res = await fetch("http://localhost:5000/api/schema/save", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`, 
-    },
-    body: JSON.stringify({ tableName, code, fields: [] }),
-  });
+    try {
+      const res = await fetch("http://localhost:5000/api/schema/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ tableName, code, fields: [] }),
+      });
 
-  const data = await res.json();
+      const data = await res.json();
 
-  if (data.success) {
-    alert(` Schema  saved successfully!`);
-  } else if (res.status === 401 || res.status === 403) {
-    alert("Session expired. Please log in again.");
-    localStorage.removeItem("token");
-    window.location.href = "/login";
-  } else {
-    alert(` ${data.message}`);
-  }
-} catch (err) {
-  alert("Error saving schema: " + err.message);
-}
-
-};
+      if (data.success) {
+        alert(`Schema saved successfully!`);
+      } else if (res.status === 401 || res.status === 403) {
+        alert("Session expired. Please log in again.");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+      } else {
+        alert(`${data.message}`);
+      }
+    } catch (err) {
+      alert("Error saving schema: " + err.message);
+    }
+  };
 
   const handleExportJson = () => {
     const schemaData = { tableName, code, date: new Date().toISOString() };
@@ -88,9 +86,18 @@ try {
     doc.save(`${tableName || "schema"}.pdf`);
   };
 
+  useEffect(() => {
+    socket.on("manual-connection", (data) => {
+      if (data.connectionExpr) {
+        setCode((prev) => `${prev ? prev + "\n" : ""}${data.connectionExpr}`);
+      }
+    });
+
+    return () => socket.off("manual-connection");
+  }, [setCode]);
+
   return (
     <div className="flex h-screen overflow-hidden">
-      
       <div
         className={`transition-all duration-300 bg-gray-900 text-white flex flex-col ${
           showAI ? "w-72 sm:w-80" : "w-0 sm:w-12"
@@ -103,7 +110,7 @@ try {
           >
             {showAI ? "←" : "→"}
           </button>
-          {showAI && <span className="font-semibold hidden sm:block">AI </span>}
+          {showAI && <span className="font-semibold hidden sm:block">AI</span>}
         </div>
 
         {showAI && (
@@ -113,14 +120,14 @@ try {
         )}
       </div>
 
-    
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="flex flex-col lg:grid lg:grid-cols-2 gap-6 h-full">
-        
           <div className="flex flex-col gap-2 min-h-[50vh]">
             <div className="flex justify-between items-center">
-              <h1 className="text-xl sm:text-2xl font-semibold">Schema Builder</h1>
-            
+              <h1 className="text-xl sm:text-2xl font-semibold">
+                Schema Builder
+              </h1>
+
               <button
                 className="lg:hidden bg-gray-800 text-white px-3 py-1 rounded-md text-sm"
                 onClick={() => setShowAI(!showAI)}
@@ -133,14 +140,15 @@ try {
               Enter your schema code (SQL or MongoDB):
             </p>
 
-            <div className="flex-1 border mt-3 rounded-lg overflow-hidden min-h-[300px]">
+            <div className="flex-1 border mt-3 rounded-lg min-h-[300px] overflow-hidden no-scrollbar">
               <CodeEditor code={code} setCode={setCode} />
             </div>
           </div>
 
-         
           <div className="flex flex-col min-h-[50vh]">
-            <h2 className="text-xl sm:text-2xl font-semibold mb-2">Visual Diagram</h2>
+            <h2 className="text-xl sm:text-2xl font-semibold mb-2">
+              Visual Diagram
+            </h2>
 
             <div className="flex flex-wrap gap-2 sm:gap-3 mb-2">
               <input
@@ -162,7 +170,8 @@ try {
             </div>
 
             <div className="flex-1 border rounded-lg overflow-hidden">
-              <DiagramView code={code} />
+              {/* THIS IS THE FIX: Pass setCode prop here */}
+              <DiagramView code={code} setCode={setCode} />
             </div>
           </div>
         </div>

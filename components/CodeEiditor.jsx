@@ -36,7 +36,8 @@ export default function CodeEditor({ code, setCode }) {
       </div>
 
       
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 no-scrollbar overflow-hidden">
+  
         <Editor
           height="100%"
           theme="vs-dark"
